@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Project data, checkpoints, and logs (never commit raw/large artifacts)
+data/
+checkpoints/
+runs/
+logs/
+tb_logs/
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+
+# Caches and OS/editor files
+.cache/
+.hf_cache/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,9 @@
+extends: base.yaml
+model: gpt2-small
+tasks:
+  - ioi
+  - greater_than
+  - induction
+n_batches: 10
+batch_size: 24
+output_subdir: stage_0a

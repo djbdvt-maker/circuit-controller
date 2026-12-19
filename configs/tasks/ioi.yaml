@@ -1,0 +1,6 @@
+name: ioi
+family: ioi
+metric: logit_diff
+n_batches: 10
+batch_size: 24
+min_metric_margin: 0.5

@@ -1,0 +1,6 @@
+name: greater_than
+family: greater_than
+metric: prob_diff
+n_batches: 10
+batch_size: 24
+min_metric_margin: 0.1

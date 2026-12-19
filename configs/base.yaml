@@ -1,0 +1,16 @@
+seed: 42
+device: auto  # "auto", "cuda", or "cpu"
+dtype: float32
+paths:
+  data_dir: data
+  reports_dir: reports
+  figures_dir: reports/figures
+patching:
+  primary_direction: denoise
+  directions: [denoise, noise]
+  tau: 0.05
+  min_metric_margin: 0.1
+eval:
+  recall_ks: [5, 10, 20]
+  recall_top_frac: 0.10
+  min_circuit_floor: 5
