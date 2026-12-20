@@ -1,0 +1,35 @@
+# Phase 2 configuration: from-scratch controller training, ablations, memorisation diagnostic
+# STRICTLY NO held-out families ('test') or held-out model ('gpt-neo-125M') touched here.
+seed: 42
+eval_seeds: [0, 1, 2, 3, 4]
+device: cpu
+data_dir: data/stage_0b
+output_dir: reports/phase_2
+figures_dir: reports/figures/phase_2
+checkpoint_dir: checkpoints/phase_2
+
+models:
+  train:
+    - gpt2-small
+    - EleutherAI/pythia-70m
+  val:
+    - EleutherAI/pythia-160m
+
+directions:
+  - denoise
+  - noise
+
+training:
+  imitation_epochs: 20
+  imitation_lr: 1.0e-3
+  rl_epochs: 15
+  rl_lr: 1.0e-4
+  weight_decay: 1.0e-2
+  aux_mse_weight: 0.5
+  noisy_oracle_eps: 0.1
+  train_budget_frac: 0.2
+
+eval:
+  budgets: [0.1, 0.2, 0.5]
+  primary_budget: 0.2
+  primary_k: 10
