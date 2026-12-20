@@ -10,6 +10,12 @@
 
 | Item | Old Behavior | Change | Why |
 |---|---|---|---|
+| **Item 1 (disjoint D11)** | Same-episode stratification (`AtP R@10 < 0.85`) | Defined strata from `batches 0–4` only; evaluated all methods on disjoint `batches 5–9` (`exploratory, post-hoc`). | Eliminates regression-to-the-mean bias against AtP. |
+| **Item 2 (full `im_only` ablations)** | Partial metrics without seed std or paired test | Reported all 7 metrics + seed std + paired Wilcoxon `im_no_atp` vs `im_default` (`n=7`, `p=0.465` R@10, `p=0.219` AUC_ls). | Replaces incomplete table; states `backward pass may be unnecessary` as a hypothesis only. |
+| **Item 3 (preregistration audit)** | Summary paraphrase of hypothesis | Quoted `PREREGISTRATION_large_model.md` hypothesis & criteria verbatim + added `git log` / mtime proof (`1096f60` < all `pythia-410m` files). | Ensures exact preregistration fidelity. |
+| **Item 4 (Limitations)** | Short limits note | Added explicit `Limitations` section covering Pythia family overlap, `n=3 < 7`, `<= 408` comps, RL unresolved, `induction L0_MLP` not fixed post-hoc. | Accurate scope statement. |
+| **Item 5 (Reproducibility)** | Local-only data dir | Packaged `artifacts/circuit-controller-tensors-v1.0.tar.gz` (`13 MB`, SHA-256) and ran clean-clone test (`9/9` unit tests passed; Phase 1 diff noted). | Makes offline tables reproducible. |
+| **Item 6 (Claims audit)** | Informal wording | Audited & removed/softened unsupported claims (`transfers cleanly`, `confirms`, `proves`, `significantly`, RL claims) and cited exact source files. | Keeps wording strictly tied to evidence. |
 | **A1: RL (`ctrl_im_rl_fixed`)** | Reported `R@10 probed = 0.000 / 0.006` | Diagnosed near-uniform logits (`entropy = 5.048/5.050`, `max_p = 0.009`); marked **RL unresolved**; added random/oracle unit tests (`tests/test_phase3_checks.py`). | Unregularized REINFORCE pushed high-`atp` logits slightly negative when `ret_t < baseline_ret`, causing greedy `argmax` to avoid top-10 components (`mean_atp_rank = 77.4/155`). |
 | **A2: `random` baseline** | `R@10 = 0.114` at `B = 20%` | Fixed `src/baselines/baselines.py` to seed RNG deterministically per `(model, task, direction, batch_idx, seed)` via `zlib.crc32`. | Previously all 7 `gpt-neo-125M` tasks shared the same 5 permutations (`seed=0..4`). Over 200 seeds it was `0.192` (expected `31/156 = 0.199`). Now 5 seeds give `0.203 ± 0.031`. |
 | **A3: Unprobed fallback** | `ctrl_im_only` used `effect_head` (`Spearman = 0.17–0.41`) | Added `fallback_mode="atp"` to `run_controller_episode`, selected on **validation only** (`pythia-160m`). Held-out tables report **both** modes. | Validation `noise` improved from `R@10 = 0.851, Sp = 0.255` → `R@10 = 0.909, Sp = 0.934` with `atp` fallback. |
@@ -78,7 +84,26 @@ On `heldout_both` (`gpt-neo-125M` × `test`, `n = 7`, `B = 20%`, 5 seeds, old sh
 
 ## C7. Preregistered Larger-Model Test (`EleutherAI/pythia-410m`, `408` components)
 
-Preregistration: [`reports/PREREGISTRATION_large_model.md`](PREREGISTRATION_large_model.md) (commit `1096f60`). Run on Colab T4 in `float32` (`3` tasks × `3` batches, `denoise` only, `B = 20% = 82` probes). **Descriptive statistics only (`n = 3 < 7`, no significance claims).**
+### Preregistration Timestamp Verification (`git log --format='%H %ci %s'`)
+```text
+1096f609db008999bcfaae35e0a06bcf292bcbf3 2026-12-21 00:09:21 +0530 docs(phase-3): preregister pythia-410m larger-model test before execution
+934e7ed4f97132cd343777418763b0d81b7b1eee 2026-12-21 00:09:54 +0530 feat(phase-3): add preregistered pythia-410m sweep script
+5f7e2bf4f9d366cf2060d40378abb78e09775556 2026-12-21 00:21:30 +0530 fix(phase-3): resolve random/RL/fallback diagnostics, add IOI null, pythia-410m, ceilings, and negative-result FINAL_REPORT
+```
+`data/phase_3_large/` is gitignored, so file modification timestamps from the downloaded Colab tarball provide the output timestamps: `ioi/` (`2026-12-21 00:12:50 +0530`), `antonym_adj/` (`00:15:01 +0530`), `factual_capitals/` (`00:15:44 +0530`), `summary.json` (`00:15:44 +0530`). All `pythia-410m` outputs are strictly later than preregistration commit `1096f60` (`00:09:21 +0530`).
+
+### Verbatim Hypothesis & Success Criteria (from `reports/PREREGISTRATION_large_model.md`)
+> - **Hypothesis (grounded in Phases 1–3):** Single-shot `AtP` and non-adaptive `GBR` will remain near-saturated on `pythia-410m` (`R@10 >= 0.80` at `B = 20%` probes), and `ctrl_im_only` (with validation-selected `atp` fallback) will match them without yielding a meaningful efficiency gain (`|Δ AUC_ls| < 0.03`).
+> - **Would count as a surprise / positive signal:** `ctrl_im_only` exceeding both `atp` and `gbr` by `>= +0.05` in `AUC (layer-steps)` or `Recall@10` across at least 2 of the 3 tasks.
+> - **Failure / stop rule:** If `pythia-410m` fails to fit in T4 memory or exceeds a single Colab session window, stop immediately and report exact error/timing numbers.
+
+**Criterion-by-criterion status** (source: `reports/phase_3/large_model_results.json`):
+- `R@10 >= 0.80` at `B = 20%`: **Partially met** — met on `antonym_adj` (`0.833`) and `factual_capitals` (`0.867`), **not** met on `ioi` (`0.600`, where the 3-batch LOO ceiling itself was `0.600`; all AtP-feature methods hit `100%` of the ceiling and `probed = 1.000` on all 3 tasks).
+- `|Δ AUC_ls| < 0.03`: **Met** — `ctrl_im_only_atp_fb - atp = -0.006`, `ctrl_im_only_atp_fb - gbr = -0.004`.
+- Surprise / positive signal (`>= +0.05` on `>= 2/3` tasks): **Not met** (`0/3` tasks).
+- Failure / stop rule: **Not triggered** (completed cleanly in `float32` on T4).
+
+Run on Colab T4 in `float32` (`3` tasks × `3` batches, `denoise` only, `B = 20% = 82` probes). **Descriptive statistics only (`n = 3 < 7`, no significance claims).**
 
 - **Mean LOO noise-floor ceiling (`k=10`):** **`0.767`** (`ioi = 0.600`, `antonym_adj = 0.833`, `factual_capitals = 0.867`).
 
@@ -114,32 +139,55 @@ Every method with AtP features hit **100% of the `0.767` LOO ceiling** (`1.000` 
 
 ## D10. Clean Imitation-Only Ablations (`pythia-160m` `val`, `denoise`, `B = 20%`, no RL)
 
-| Variant | Params | `R@10` (`effect_head`) | `R@10` (probed) | `AUC_ls` (`effect_head`) |
-|---|---:|---:|---:|---:|
-| `im_default` | `68,162` | **`0.909`** | **`0.969`** | `0.862` |
-| **`im_no_atp`** | `68,162` | `0.886` | `0.940` | **`0.869`** |
-| `im_no_history` | `68,162` | `0.891` | `0.951` | `0.858` |
-| `im_size_tiny` | `17,698` | `0.871` | `0.949` | `0.846` |
-| `im_size_large` | `226,178` | `0.871` | `0.934` | `0.856` |
-| `im_half_tasks` | `68,162` | `0.903` | `0.954` | `0.829` |
+*Source: `reports/phase_3/final_cleanup_analyses.json`. Values are mean across 7 validation tasks (`std` over 5 seeds in parentheses).*
 
-*Notable observation:* `im_no_atp` eliminates the AtP backward-pass overhead (`0.7%` vs `4.9%` ls) and edges `im_default` on `AUC_ls` (`0.869` vs `0.862`), though `im_default` leads on `R@10` (`0.909` vs `0.886`).
+| Variant | Params | `R@10` (comb) | `R@10` (probed) | Spearman | `AUC` (probes) | `AUC` (ls) | `AUC` (wall) | Overhead (ls%) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `im_default` | `68,162` | `0.843 (0.017)` | `0.986` | `0.166` | `0.868` | `0.836` | `0.837` | `4.9%` |
+| `im_no_atp` | `68,162` | `0.886 (0.017)` | `0.940` | `0.373` | `0.871` | `0.869` | `0.869` | `0.9%` |
+| `im_no_history` | `68,162` | `0.891 (0.024)` | `0.951` | `0.321` | `0.890` | `0.858` | `0.859` | `5.1%` |
+| `im_size_tiny` | `17,698` | `0.871 (0.034)` | `0.949` | `0.364` | `0.879` | `0.846` | `0.848` | `4.9%` |
+| `im_size_large` | `226,178` | `0.871 (0.017)` | `0.934` | `0.374` | `0.886` | `0.856` | `0.855` | `5.5%` |
+| `im_half_tasks` | `68,162` | `0.903 (0.016)` | `0.954` | `0.405` | `0.864` | `0.829` | `0.832` | `5.0%` |
+
+- **Paired Wilcoxon test (`im_no_atp - im_default`, `n = 7` tasks):** `Δ R@10 = +0.043` (`p = 0.465`), `Δ AUC_ls = +0.033` (`p = 0.219`). Neither passes the pre-registered gate.
+- **Hypothesis (not a finding):** Because `im_no_atp` overlaps `im_default` within CIs on `R@10` while reducing overhead from `4.9%` to `0.9%`, **the backward pass may be unnecessary for this controller**; testing this requires a dedicated preregistered run.
 
 ---
 
-## D11. POST-HOC Exploratory Analysis (`B = 2%, 5%`, `k = 3, 5`, stratified by AtP accuracy, `denoise`)
+## D11. Exploratory, Post-Hoc: Disjoint-Batch Stratified Analysis (`B = 2%, 5%`, `k = 3, 5`, `denoise`)
 
-> **POST-HOC:** Not preregistered. Exploratory only across `val` + `test` buckets.
+> **Label: exploratory, post-hoc.** Not preregistered.
 
-| Stratum (`n` pairs) | Budget / `k` | `random` | `atp` | `gbr` | `ctrl_im_only` (`atp` fb) |
+### Stratification Rule (Stated Before Computing)
+To remove regression-to-the-mean bias present in the earlier same-episode table (preserved below), strata are defined strictly from **batches `0–4`**: per `(model, task)` pair in `val` + `test` buckets (`43` pairs), measure mean `AtP R@10` (`B = 20%`, `k = 10`, `denoise`) on batches `0–4` only (`hard_atp_lt_085` if `< 0.85`, else `easy_atp_ge_085`). All methods (`random`, `atp`, `gbr`, `ctrl_im_only_atp_fb`) are evaluated exclusively on **disjoint batches `5–9`**.
+
+*Source: `reports/phase_3/final_cleanup_analyses.json` (`hard = 9`, `easy = 34`, `unstratified = 43`).*
+
+| Stratum | Budget / `k` | `random` | `atp` | `gbr` | `ctrl_im_only` (`atp` fb) |
 |---|---|---:|---:|---:|---:|
-| **Hard (`AtP R@10 < 0.85`, `n=10`)** | `B=2%, k=3` | `0.027` | `0.800` | **`0.913`** | `0.793` |
-| Hard (`n=10`) | `B=2%, k=5` | `0.032` | `0.744` | **`0.800`** | `0.744` |
-| Hard (`n=10`) | `B=5%, k=3` | `0.060` | `0.827` | **`0.927`** | `0.807` |
-| Hard (`n=10`) | `B=5%, k=5` | `0.076` | `0.768` | **`0.868`** | `0.764` |
-| **Easy (`AtP R@10 >= 0.85`, `n=33`)** | `B=2%, k=3` | `0.018` | `0.782` | **`0.855`** | `0.780` |
-| Easy (`n=33`) | `B=2%, k=5` | `0.025` | `0.813` | **`0.853`** | `0.823` |
-| Easy (`n=33`) | `B=5%, k=3` | `0.028` | `0.911` | **`0.925`** | `0.851` |
-| Easy (`n=33`) | `B=5%, k=5` | `0.036` | `0.902` | **`0.931`** | `0.857` |
+| **Unstratified (`n=43`)** | `B=2%, k=3` | `0.019` | `0.788` | `0.896` | `0.781` |
+| Unstratified (`n=43`) | `B=2%, k=5` | `0.026` | `0.804` | `0.843` | `0.807` |
+| Unstratified (`n=43`) | `B=5%, k=3` | `0.042` | `0.898` | `0.932` | `0.850` |
+| Unstratified (`n=43`) | `B=5%, k=5` | `0.041` | `0.879` | `0.917` | `0.837` |
+| **Hard (`AtP < 0.85` on b0–4, `n=9`)** | `B=2%, k=3` | `0.007` | `0.793` | `0.911` | `0.793` |
+| Hard (`n=9`) | `B=2%, k=5` | `0.022` | `0.769` | `0.800` | `0.769` |
+| Hard (`n=9`) | `B=5%, k=3` | `0.015` | `0.822` | `0.896` | `0.807` |
+| Hard (`n=9`) | `B=5%, k=5` | `0.036` | `0.804` | `0.867` | `0.773` |
+| **Easy (`AtP >= 0.85` on b0–4, `n=34`)** | `B=2%, k=3` | `0.022` | `0.786` | `0.892` | `0.778` |
+| Easy (`n=34`) | `B=2%, k=5` | `0.027` | `0.813` | `0.854` | `0.816` |
+| Easy (`n=34`) | `B=5%, k=3` | `0.049` | `0.918` | `0.941` | `0.861` |
+| Easy (`n=34`) | `B=5%, k=5` | `0.042` | `0.899` | `0.931` | `0.854` |
 
-**Even in the hardest post-hoc stratum (`AtP R@10 < 0.85`, `B = 2%–5%`), non-adaptive `GBR` dominates `AtP` and `ctrl_im_only`.**
+### Previous Same-Episode D11 Table (Superseded — Biased by Regression to the Mean)
+Preserved for audit only (`reports/phase_3/followup_d.json`): on overlapping episodes, `hard (n=10)` had `gbr 0.913` vs `atp 0.800` (`B2/k3`). Replaced by the disjoint-batch table above.
+
+---
+
+## Limitations
+
+1. **Pythia family overlap:** `EleutherAI/pythia-410m` shares architecture (RoPE, parallel attn/MLP) and pretraining corpus (The Pile) with `pythia-70m` (train) and `pythia-160m` (val).
+2. **Larger-model scope:** The `pythia-410m` test covers one model, `denoise` direction only, `3` tasks, `3` batches, and `n = 3 < 7` — descriptive statistics only, no significance claims.
+3. **Component-count scope:** All results apply to models up to `408` components (`gpt2-small`, `pythia-70m`, `pythia-160m`, `gpt-neo-125M`, `pythia-410m`).
+4. **RL unresolved:** Vanilla REINFORCE fine-tuning is unresolved and no RL claims are made.
+5. **Post-hoc faithfulness note:** The `induction` faithfulness gap (`ctrl_im_only +0.646/+0.530` vs. `atp +0.943/+0.969` on `gpt2-small`, which is in the training split) came from a single missed component (`L0_MLP`, `+0.952`) and was **not** fixed after seeing held-out data.
