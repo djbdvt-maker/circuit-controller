@@ -14,6 +14,7 @@ Baselines implemented:
 from __future__ import annotations
 
 import time
+import zlib
 from dataclasses import dataclass
 
 import numpy as np
@@ -98,7 +99,9 @@ def fit_regressors(
 def _layer_ucb_order(env: OfflineProbingEnv, episode: EpisodeData, seed: int, c: float = 0.25) -> tuple[list[int], float]:
     """Adaptive UCB bandit with a layer-structured prior (groups components by layer)."""
     t0 = time.perf_counter()
-    rng = np.random.default_rng(seed)
+    # Deterministic independent RNG per (model, task, direction, seed)
+    tag = f"{episode.model}|{episode.task}|{episode.direction}|{episode.batch_idx}|{seed}".encode("utf-8")
+    rng = np.random.default_rng(zlib.crc32(tag))
     n = episode.n_components
     n_layers = episode.n_layers
     # Parse layer index from cost: cost = n_layers - L => L = n_layers - cost
@@ -159,7 +162,9 @@ def run_baseline(
     fnames = episode.feature_names
     ls_per_sec = float(episode.timing["ls_per_sec"])
     sec_per_probe = float(episode.timing["sec_per_probe"])
-    rng = np.random.default_rng(seed)
+    # Deterministic independent RNG per (model, task, direction, seed)
+    tag = f"{episode.model}|{episode.task}|{episode.direction}|{episode.batch_idx}|{seed}".encode("utf-8")
+    rng = np.random.default_rng(zlib.crc32(tag))
 
     overhead_sec = 0.0
     fallback_scores: np.ndarray

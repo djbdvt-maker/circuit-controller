@@ -262,11 +262,18 @@ def run_controller_episode(
     budget_frac: float = 0.2,
     seed: int = 0,
     device: str = "cpu",
+    fallback_mode: str = "effect_head",
 ) -> BaselineResult:
     """Run trained controller greedily and return a standardized BaselineResult.
 
     Counts FULL overhead: AtP fwd+bwd (when use_atp=True) + controller forward passes.
+
+    Args:
+        fallback_mode: "effect_head" (uses controller's predicted |effect| for unprobed
+            components) or "atp" (uses |atp_mean| fallback for unprobed components, per brief).
     """
+    if fallback_mode not in ("effect_head", "atp"):
+        raise ValueError(f"Unknown fallback_mode: {fallback_mode!r}")
     model.eval()
     env.reset(
         model=episode.model,
@@ -308,8 +315,15 @@ def run_controller_episode(
 
     ctrl_sec = time.perf_counter() - t0
 
-    # Complete remaining probe order using the controller's predicted |effect| (for curve plotting)
-    rem_indices = [i for i in np.argsort(-last_pred_abs).tolist() if not probed[i]]
+    # Choose final unprobed ranking scores: effect_head (default) or AtP fallback
+    if fallback_mode == "atp":
+        atp_abs = np.abs(episode.features[:, episode.feature_names.index("atp_mean")]).astype(np.float32)
+        final_scores = atp_abs
+    else:
+        final_scores = last_pred_abs
+
+    # Complete remaining probe order using the chosen unprobed ranking (for curve plotting)
+    rem_indices = [i for i in np.argsort(-final_scores).tolist() if not probed[i]]
     full_order = order + rem_indices
     for a in rem_indices:
         env.step(a)
@@ -328,7 +342,7 @@ def run_controller_episode(
     return BaselineResult(
         method=method_name,
         probe_order=full_order,
-        final_scores=last_pred_abs,
+        final_scores=final_scores,
         cum_probes=cum_probes,
         cum_layer_steps=cum_layer_steps,
         cum_wall_sec=cum_wall_sec,
