@@ -42,10 +42,10 @@ Both directions show expected negative signed effects on `L10H7` and `L11H10`, p
 | Task | Metric | Margin (mean ± std) | Dropped target | Dropped len mismatch | Dropped leftover | Total gen | Exhaustive sec/batch (denoise / noise) | Sec/probe (denoise / noise) | AtP overhead sec (denoise / noise) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `ioi` | `logit_diff` | `3.993 ± 0.344` | 0 | 0 | 18 | 336 | `47.36s` / `48.55s` | `0.304s` / `0.311s` | `1.79s` / `1.78s` |
-| `greater_than` | `prob_diff` | `1.373 ± 0.231` | 0 | 210 | 0 | 450 | `39.63s` / `38.99s` | `0.254s` / `0.250s` | `1.36s` / `1.36s` |
+| `greater_than` | `prob_diff` | `1.443 ± 0.167` | 0 | 0 | 0 | 240 | `41.89s` / `42.10s` | `0.269s` / `0.270s` | `1.55s` / `1.64s` |
 | `induction` | `logit_diff` | `14.936 ± 1.100` | 0 | 0 | 0 | 240 | `84.87s` / `84.07s` | `0.544s` / `0.539s` | `3.45s` / `3.12s` |
 
-> **Honest data-quality note (`greater_than` batch 08):** Batch `08` (`yy=65`) had `seq_len=12` and `metric_clean=0.099`, `metric_corrupted=-0.763` (`margin=0.862`), whereas all other 9 batches had `seq_len=13` and `metric_clean=0.796–0.924`. Combined with `dropped_length_mismatch=210`, this is caused by GPT-2's BPE merging certain `{CC}{YY}` year strings into a different number of tokens than `{CC}01`. Before Stage 0b, we should verify exact `["{CC}", "{YY}"]` token boundaries across centuries when building `greater_than` variants. No batch was silently dropped or altered.
+> **Updated (`greater_than` tokenization fix):** After enforcing exact `[" {CC}", "{YY}"]` and `[" {CC}", "01"]` token boundaries, all 10 batches share `seq_len=13` with `0` dropped mismatches (`240/240` generated). Batch `08` (`yy=65`) improved from `margin=0.862` (`seq_len=12`) to `margin=1.612` (`seq_len=13`), and AtP signed Spearman std on `denoise` dropped from `0.154` to `0.023` (`noise` mean rose from `0.576` to `0.776`).
 
 ---
 
@@ -55,8 +55,8 @@ Both directions show expected negative signed effects on `L10H7` and `L11H10`, p
 |---|---|---:|---|
 | `ioi` | `denoise` | `11` | `L0_MLP (+0.904)`, `L9H9 (+0.835)`, `L10H7 (-0.550)`, `L9H6 (+0.318)`, `L11H10 (-0.245)` |
 | `ioi` | `noise` | `23` | `L0_MLP (+1.137)`, `L10H7 (-0.418)`, `L8H6 (+0.359)`, `L8H10 (+0.277)`, `L5H5 (+0.277)` |
-| `greater_than` | `denoise` | `16` | `L0_MLP (+0.872)`, `L10_MLP (+0.546)`, `L9_MLP (+0.546)`, `L9H1 (+0.397)`, `L8_MLP (+0.202)` |
-| `greater_than` | `noise` | `7` | `L0_MLP (+0.736)`, `L9_MLP (+0.393)`, `L10_MLP (+0.342)`, `L9H1 (+0.238)`, `L8_MLP (+0.215)` |
+| `greater_than` | `denoise` | `16` | `L0_MLP (+0.877)`, `L9_MLP (+0.569)`, `L10_MLP (+0.566)`, `L9H1 (+0.347)`, `L8_MLP (+0.217)` |
+| `greater_than` | `noise` | `7` | `L0_MLP (+0.745)`, `L9_MLP (+0.384)`, `L10_MLP (+0.336)`, `L8_MLP (+0.209)`, `L9H1 (+0.178)` |
 | `induction` | `denoise` | `19` | `L0_MLP (+0.951)`, `L6H9 (+0.146)`, `L5H1 (+0.137)`, `L10H7 (-0.127)`, `L7H2 (+0.125)` |
 | `induction` | `noise` | `15` | `L0_MLP (+0.965)`, `L5H1 (+0.209)`, `L7H3 (-0.109)`, `L8H5 (+0.109)`, `L8H9 (-0.107)` |
 
@@ -72,8 +72,8 @@ Both directions show expected negative signed effects on `L10H7` and `L11H10`, p
 |---|---|---:|---:|---:|---:|
 | `ioi` | `denoise` | `0.898` / `0.940` | `0.907` / `0.920` | `0.747` / `0.760` | `0.797` / `0.838` |
 | `ioi` | `noise` | `0.898` / `0.940` | `0.840` / `0.850` | `0.844` / `0.890` | `0.829` / `0.844` |
-| `greater_than` | `denoise` | `0.876` / `0.920` | `0.860` / `0.920` | `0.867` / `0.920` | `0.838` / `0.888` |
-| `greater_than` | `noise` | `1.000` / `1.000` | `0.809` / `0.870` | `0.814` / `0.860` | `0.836` / `0.856` |
+| `greater_than` | `denoise` | `0.924` / `0.960` | `0.902` / `0.940` | `0.900` / `0.940` | `0.892` / `0.919` |
+| `greater_than` | `noise` | `1.000` / `1.000` | `0.840` / `0.880` | `0.880` / `0.910` | `0.892` / `0.913` |
 | `induction` | `denoise` | `0.760` / `0.700` | `0.856` / `0.870` | `0.904` / `0.940` | `0.875` / `0.919` |
 | `induction` | `noise` | `0.658` / `0.760` | `0.876` / `0.920` | `0.806` / `0.840` | `0.846` / `0.881` |
 
@@ -87,8 +87,8 @@ Both directions show expected negative signed effects on `L10H7` and `L11H10`, p
 |---|---|---:|---:|---:|---:|---:|---:|
 | `ioi` | `denoise` | `0.601 ± 0.058` | `0.759 ± 0.038` | `0.940` | `0.920` | `0.750` | `0.844` |
 | `ioi` | `noise` | `0.706 ± 0.059` | `0.768 ± 0.047` | `0.760` | `0.670` | `0.775` | `0.669` |
-| `greater_than` | `denoise` | `0.818 ± 0.154` | `0.797 ± 0.122` | `0.820` | `0.900` | `0.900` | `0.831` |
-| `greater_than` | `noise` | `0.576 ± 0.110` | `0.675 ± 0.048` | `1.000` | `0.840` | `0.790` | `0.769` |
+| `greater_than` | `denoise` | `0.891 ± 0.023` | `0.848 ± 0.025` | `0.820` | `0.930` | `0.940` | `0.869` |
+| `greater_than` | `noise` | `0.776 ± 0.050` | `0.763 ± 0.038` | `1.000` | `0.840` | `0.855` | `0.813` |
 | `induction` | `denoise` | `0.833 ± 0.028` | `0.837 ± 0.020` | `0.560` | `0.710` | `0.885` | `0.825` |
 | `induction` | `noise` | `0.826 ± 0.023` | `0.806 ± 0.025` | `0.720` | `0.810` | `0.805` | `0.831` |
 
