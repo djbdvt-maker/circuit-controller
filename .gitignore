@@ -13,7 +13,7 @@ build/
 # Virtual environments
 .venv/
 venv/
-env/
+/env/
 
 # Project data, checkpoints, and logs (never commit raw/large artifacts)
 data/

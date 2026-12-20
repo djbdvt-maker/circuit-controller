@@ -1,0 +1,33 @@
+# Phase 1 configuration: offline probing environment and baselines
+seed: 42
+seeds: [0, 1, 2, 3, 4]
+data_dir: data/stage_0b
+output_dir: reports/phase_1
+figures_dir: reports/figures/phase_1
+
+directions:
+  - denoise
+  - noise
+
+methods:
+  - random
+  - exhaustive
+  - act_diff_norm
+  - bandit_ucb
+  - atp
+  - ig_atp
+  - ridge
+  - gbr
+
+budgets: [0.1, 0.2, 0.5]
+recall_ks: [5, 10, 20]
+recall_top_frac: 0.1
+
+models:
+  train:
+    - gpt2-small
+    - EleutherAI/pythia-70m
+  val:
+    - EleutherAI/pythia-160m
+  test:
+    - EleutherAI/gpt-neo-125M
