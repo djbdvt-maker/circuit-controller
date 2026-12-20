@@ -108,6 +108,123 @@ def _compute_atp_scores(
     return atp_mean, atp_std
 
 
+def compute_ig_atp_scores(
+    model: HookedTransformer,
+    components: list[ComponentSpec],
+    clean_tokens: torch.Tensor,
+    corrupted_tokens: torch.Tensor,
+    clean_cache: dict[str, torch.Tensor],
+    corrupted_cache: dict[str, torch.Tensor],
+    metric_type: str,
+    correct_ids: torch.Tensor,
+    incorrect_ids: torch.Tensor,
+    metric_clean: float,
+    metric_corrupted: float,
+    direction: str,
+    n_steps: int = 5,
+) -> tuple[np.ndarray, np.ndarray, float]:
+    """Compute Integrated-Gradients Attribution Patching (EAP-IG style, embedding interpolation).
+
+    Interpolates input embeddings linearly from the base prompt toward the target prompt:
+      - denoising: base = corrupted, target = clean, alpha = k / n_steps for k = 0..n_steps-1
+      - noising:   base = clean, target = corrupted, alpha = k / n_steps for k = 0..n_steps-1
+
+    Averages the per-component gradients across all `n_steps` interpolation points and multiplies
+    by (act_clean - act_corrupt) / (metric_clean - metric_corrupted).
+    Note: when n_steps == 1 (alpha = 0), this reduces identically to standard AtP.
+
+    Returns:
+        (ig_atp_mean, ig_atp_std, elapsed_seconds)
+    """
+    if direction not in ("denoise", "noise"):
+        raise ValueError(f"Unknown direction: {direction!r}")
+    if n_steps < 1:
+        raise ValueError(f"n_steps must be >= 1, got {n_steps}")
+
+    t0 = time.perf_counter()
+    n_layers = int(model.cfg.n_layers)
+    denom = metric_clean - metric_corrupted
+    if abs(denom) < 1e-12:
+        raise ValueError(f"metric_clean - metric_corrupted is too small: {denom}")
+
+    # Compute clean and corrupted token embeddings once (detached)
+    with torch.no_grad():
+        embed_clean = model.embed(clean_tokens).detach()
+        embed_corrupt = model.embed(corrupted_tokens).detach()
+
+    if direction == "denoise":
+        base_tokens = corrupted_tokens
+        embed_base, embed_target = embed_corrupt, embed_clean
+    else:
+        base_tokens = clean_tokens
+        embed_base, embed_target = embed_clean, embed_corrupt
+
+    hook_names = []
+    for layer in range(n_layers):
+        hook_names.append(f"blocks.{layer}.attn.hook_z")
+        hook_names.append(f"blocks.{layer}.hook_mlp_out")
+
+    avg_grads: dict[str, torch.Tensor] = {}
+
+    for step in range(n_steps):
+        alpha = float(step) / float(n_steps)
+        embed_interp = (embed_base + alpha * (embed_target - embed_base)).detach()
+
+        step_grads: dict[str, torch.Tensor] = {}
+
+        def _embed_hook(value: torch.Tensor, hook, _interp=embed_interp) -> torch.Tensor:
+            return _interp
+
+        def make_bwd_hook(name: str):
+            def _bwd(grad: torch.Tensor, hook) -> None:
+                step_grads[name] = grad.detach()
+
+            return _bwd
+
+        fwd_hooks = [("hook_embed", _embed_hook)]
+        bwd_hooks = [(name, make_bwd_hook(name)) for name in hook_names]
+
+        model.zero_grad(set_to_none=True)
+        with torch.enable_grad():
+            with model.hooks(fwd_hooks=fwd_hooks, bwd_hooks=bwd_hooks):
+                logits = model(base_tokens, return_type="logits")
+                metric_mean = compute_metric(logits, metric_type, correct_ids, incorrect_ids)
+                batch_size = base_tokens.shape[0]
+                (metric_mean * batch_size).backward()
+        model.zero_grad(set_to_none=True)
+
+        for name, g in step_grads.items():
+            if name not in avg_grads:
+                avg_grads[name] = g.clone()
+            else:
+                avg_grads[name].add_(g)
+
+    for name in avg_grads:
+        avg_grads[name].div_(float(n_steps))
+
+    ig_mean = np.zeros(len(components), dtype=np.float32)
+    ig_std = np.zeros(len(components), dtype=np.float32)
+
+    for comp in components:
+        g = avg_grads[comp.hook_name]
+        act_c = clean_cache[comp.hook_name]
+        act_x = corrupted_cache[comp.hook_name]
+        if comp.is_mlp:
+            diff = (act_c - act_x).to(g.dtype)
+            per_ex = (g * diff).sum(dim=(1, 2)) / denom
+        else:
+            assert comp.head is not None
+            diff = (act_c[:, :, comp.head, :] - act_x[:, :, comp.head, :]).to(g.dtype)
+            gh = g[:, :, comp.head, :]
+            per_ex = (gh * diff).sum(dim=(1, 2)) / denom
+        per_ex_np = per_ex.detach().cpu().numpy().astype(np.float32)
+        ig_mean[comp.idx] = float(per_ex_np.mean())
+        ig_std[comp.idx] = float(per_ex_np.std())
+
+    elapsed = time.perf_counter() - t0
+    return ig_mean, ig_std, elapsed
+
+
 @torch.no_grad()
 def _compute_dla(
     model: HookedTransformer,

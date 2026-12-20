@@ -1,0 +1,65 @@
+# Stage 0b configuration: scale-out task library, model splits, IG-AtP, pre-check
+seed: 42
+device: auto
+dtype: float32
+output_subdir: stage_0b
+
+paths:
+  data_dir: data
+  reports_dir: reports
+  figures_dir: reports/figures
+
+patching:
+  directions:
+    - denoise
+    - noise
+  tau: 0.05
+  ig_steps: 5
+
+usability:
+  min_margin_logit_diff: 0.5
+  min_margin_prob_diff: 0.1
+
+n_batches: 10
+batch_size: 24
+
+eval:
+  recall_ks: [5, 10, 20]
+  recall_top_frac: 0.1
+
+models:
+  train:
+    - gpt2-small
+    - EleutherAI/pythia-70m
+  val:
+    - EleutherAI/pythia-160m
+  test:
+    - EleutherAI/gpt-neo-125M
+  # Reserved untouched for Phase 2b Step 0:
+  reserve_phase_2b:
+    - facebook/opt-125m
+    - stanford-crfm/alias-gpt2-small-x21
+    - stanford-crfm/battlestar-gpt2-small-x49
+    - EleutherAI/pythia-160m-seed1
+  # Reserved untouched for Phase 3:
+  reserve_phase_3:
+    - gpt2-medium
+    - EleutherAI/pythia-410m
+
+# Task splits are strictly by family (no family appears in more than one split).
+task_splits:
+  train:
+    ioi: [ioi, ioi_thanks, ioi_question]
+    greater_than: [greater_than, greater_than_range]
+    induction: [induction, induction_short, induction_gap]
+    copying: [copy_word, copy_list_first, copy_list_last]
+    sv_agreement: [sv_is_are, sv_was_were, sv_has_have]
+    successor: [successor_month, successor_day]
+  val:
+    antonym: [antonym_adj, antonym_dir, antonym_verb]
+    bracket_matching: [bracket_parens, bracket_quotes]
+    sentiment_flip: [sentiment_movie, sentiment_food]
+  test:
+    factual_recall: [factual_capitals, factual_languages, factual_currencies]
+    gender_pronoun: [pronoun_subj, pronoun_poss]
+    docstring_arg: [docstring_return, kv_lookup]

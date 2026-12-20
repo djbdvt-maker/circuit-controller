@@ -78,10 +78,26 @@ def build_greater_than_task(
     # exact same n_correct! Let's use 10 distinct YY values (one per batch or mixed),
     # or just fix YY per batch in a balanced grid [25, 30, 35, 40, 45, 50, 55, 60, 65, 70].
     all_yy_sorted = sorted(yy_to_tid.keys())
+    def _splits_cleanly(cc: int, yy_val: int) -> bool:
+        """Return True iff ' {CC}{YY}' splits into exact tokens [' {CC}', '{YY}']."""
+        toks = model.to_str_tokens(f" {cc}{yy_val:02d}", prepend_bos=False)
+        return len(toks) == 2 and toks[0] == f" {cc}" and toks[1] == f"{yy_val:02d}"
+
+    # Precompute valid (cc, yy) pairs where both {CC}{YY} and {CC}01 split cleanly
+    valid_ccs_by_yy: dict[int, list[int]] = {}
+    for yy in all_yy_sorted:
+        ccs = [
+            cc for cc in _CENTURIES
+            if _splits_cleanly(cc, yy) and _splits_cleanly(cc, 1)
+        ]
+        if ccs:
+            valid_ccs_by_yy[yy] = ccs
+
     target_yys = [25, 30, 35, 40, 45, 50, 55, 60, 65, 70]
-    target_yys = [yy for yy in target_yys if yy in yy_to_tid]
+    target_yys = [yy for yy in target_yys if yy in valid_ccs_by_yy]
     if len(target_yys) < n_batches:
-        target_yys = [yy for yy in valid_yys][:: max(1, len(valid_yys) // n_batches)]
+        valid_yys = [yy for yy in valid_yys if yy in valid_ccs_by_yy]
+        target_yys = valid_yys[:: max(1, len(valid_yys) // n_batches)]
 
     batches: list = []
     dropped_len = 0
@@ -90,6 +106,7 @@ def build_greater_than_task(
 
     for b_idx in range(n_batches):
         yy = target_yys[b_idx % len(target_yys)]
+        valid_ccs = valid_ccs_by_yy[yy]
         correct_list = [yy_to_tid[y] for y in all_yy_sorted if y > yy]
         incorrect_list = [yy_to_tid[y] for y in all_yy_sorted if y <= yy]
 
@@ -102,7 +119,7 @@ def build_greater_than_task(
             attempts += 1
             total_gen += 1
             noun = rng.choice(valid_nouns)
-            cc = rng.choice(_CENTURIES)
+            cc = rng.choice(valid_ccs)
             clean_text = f"The {noun} lasted from the year {cc}{yy:02d} to the year {cc}"
             corrupt_text = f"The {noun} lasted from the year {cc}01 to the year {cc}"
             pair = encode_prompt_pair(model, clean_text, corrupt_text)
