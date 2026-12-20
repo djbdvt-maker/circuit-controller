@@ -1,0 +1,152 @@
+{
+  "ioi": {
+    "ctrl_im_only": {
+      "keep_only_retained": 0.9128643729105208,
+      "remove_only_destroyed": 1.0378153810599278,
+      "top_k_names": [
+        "L9H9",
+        "L10H7",
+        "L9H6",
+        "L11H10",
+        "L10H10",
+        "L10H0",
+        "L11H2",
+        "L11_MLP",
+        "L10H6",
+        "L0_MLP"
+      ]
+    },
+    "atp": {
+      "keep_only_retained": 0.9409956819693823,
+      "remove_only_destroyed": 1.0340683769643475,
+      "top_k_names": [
+        "L9H9",
+        "L10H7",
+        "L0_MLP",
+        "L9H6",
+        "L11H10",
+        "L10H10",
+        "L10H0",
+        "L11H2",
+        "L10H6",
+        "L10H1"
+      ]
+    },
+    "random": {
+      "keep_only_retained": 0.24364212174481614,
+      "remove_only_destroyed": 0.3325407718994748,
+      "top_k_names": [
+        "L11H9",
+        "L8H10",
+        "L1H0",
+        "L7H6",
+        "L5H0",
+        "L11H7",
+        "L8H3",
+        "L1H1",
+        "L2H5",
+        "L10H0"
+      ]
+    }
+  },
+  "greater_than": {
+    "ctrl_im_only": {
+      "keep_only_retained": 1.0025819003008727,
+      "remove_only_destroyed": 0.9841822991948781,
+      "top_k_names": [
+        "L9_MLP",
+        "L10_MLP",
+        "L0_MLP",
+        "L9H1",
+        "L11_MLP",
+        "L8_MLP",
+        "L7H10",
+        "L6_MLP",
+        "L6H9",
+        "L3_MLP"
+      ]
+    },
+    "atp": {
+      "keep_only_retained": 1.00134673147343,
+      "remove_only_destroyed": 0.9691486827634446,
+      "top_k_names": [
+        "L0_MLP",
+        "L9_MLP",
+        "L10_MLP",
+        "L9H1",
+        "L8_MLP",
+        "L7H10",
+        "L11_MLP",
+        "L6H9",
+        "L3_MLP",
+        "L1_MLP"
+      ]
+    },
+    "random": {
+      "keep_only_retained": 0.0006478920101208957,
+      "remove_only_destroyed": 0.010664488680093563,
+      "top_k_names": [
+        "L11H9",
+        "L8H10",
+        "L1H0",
+        "L7H6",
+        "L5H0",
+        "L11H7",
+        "L8H3",
+        "L1H1",
+        "L2H5",
+        "L10H0"
+      ]
+    }
+  },
+  "induction": {
+    "ctrl_im_only": {
+      "keep_only_retained": 0.6457459328828179,
+      "remove_only_destroyed": 0.5303519124349775,
+      "top_k_names": [
+        "L10H7",
+        "L10_MLP",
+        "L11_MLP",
+        "L9H6",
+        "L7H2",
+        "L11H10",
+        "L5H1",
+        "L6H9",
+        "L7H10",
+        "L9H9"
+      ]
+    },
+    "atp": {
+      "keep_only_retained": 0.9428782965468205,
+      "remove_only_destroyed": 0.9694104226795205,
+      "top_k_names": [
+        "L10_MLP",
+        "L11_MLP",
+        "L10H7",
+        "L7H2",
+        "L6H9",
+        "L9H6",
+        "L7H10",
+        "L9_MLP",
+        "L5H1",
+        "L0_MLP"
+      ]
+    },
+    "random": {
+      "keep_only_retained": 0.10764662097553176,
+      "remove_only_destroyed": 0.1539404446273312,
+      "top_k_names": [
+        "L11H9",
+        "L8H10",
+        "L1H0",
+        "L7H6",
+        "L5H0",
+        "L11H7",
+        "L8H3",
+        "L1H1",
+        "L2H5",
+        "L10H0"
+      ]
+    }
+  }
+}
