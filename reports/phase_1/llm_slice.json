@@ -1,0 +1,142 @@
+{
+  "model_id": "Qwen/Qwen2.5-3B-Instruct",
+  "target_model": "EleutherAI/pythia-160m",
+  "direction": "denoise",
+  "budget_frac": 0.2,
+  "tasks": [
+    "antonym_adj",
+    "bracket_parens",
+    "sentiment_movie"
+  ],
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "total_steps": 279,
+  "total_fallbacks": 70,
+  "fallback_rate": 0.25089605734767023,
+  "recall10_comb": [
+    0.9333333333333333,
+    0.032666666666666656
+  ],
+  "recall10_probed": [
+    1.0,
+    0.0
+  ],
+  "spearman_abs": [
+    0.9426095820415783,
+    0.02762005236032131
+  ],
+  "llm_wall_sec_mean": 13.733369443888888,
+  "episodes": [
+    {
+      "task": "antonym_adj",
+      "seed": 0,
+      "batch_idx": 0,
+      "budget": 31,
+      "fallbacks": 2,
+      "fallback_rate": 0.06451612903225806,
+      "llm_wall_sec": 13.671291910999969,
+      "recall10_comb": 0.9,
+      "recall10_probed": 1.0,
+      "spearman_abs": 0.8834853250304247
+    },
+    {
+      "task": "antonym_adj",
+      "seed": 1,
+      "batch_idx": 8,
+      "budget": 31,
+      "fallbacks": 0,
+      "fallback_rate": 0.0,
+      "llm_wall_sec": 13.006854676999978,
+      "recall10_comb": 0.9,
+      "recall10_probed": 1.0,
+      "spearman_abs": 0.9116245989473849
+    },
+    {
+      "task": "antonym_adj",
+      "seed": 2,
+      "batch_idx": 6,
+      "budget": 31,
+      "fallbacks": 9,
+      "fallback_rate": 0.2903225806451613,
+      "llm_wall_sec": 13.118453799000008,
+      "recall10_comb": 0.9,
+      "recall10_probed": 1.0,
+      "spearman_abs": 0.8719002386559402
+    },
+    {
+      "task": "bracket_parens",
+      "seed": 0,
+      "batch_idx": 3,
+      "budget": 31,
+      "fallbacks": 11,
+      "fallback_rate": 0.3548387096774194,
+      "llm_wall_sec": 13.31765599800002,
+      "recall10_comb": 0.9,
+      "recall10_probed": 1.0,
+      "spearman_abs": 0.9743982044919312
+    },
+    {
+      "task": "bracket_parens",
+      "seed": 1,
+      "batch_idx": 5,
+      "budget": 31,
+      "fallbacks": 10,
+      "fallback_rate": 0.3225806451612903,
+      "llm_wall_sec": 13.618792937000023,
+      "recall10_comb": 0.9,
+      "recall10_probed": 1.0,
+      "spearman_abs": 0.9810080766252035
+    },
+    {
+      "task": "bracket_parens",
+      "seed": 2,
+      "batch_idx": 8,
+      "budget": 31,
+      "fallbacks": 9,
+      "fallback_rate": 0.2903225806451613,
+      "llm_wall_sec": 14.241737272000023,
+      "recall10_comb": 0.9,
+      "recall10_probed": 1.0,
+      "spearman_abs": 0.9734878060345508
+    },
+    {
+      "task": "sentiment_movie",
+      "seed": 0,
+      "batch_idx": 4,
+      "budget": 31,
+      "fallbacks": 6,
+      "fallback_rate": 0.1935483870967742,
+      "llm_wall_sec": 14.569871810999985,
+      "recall10_comb": 1.0,
+      "recall10_probed": 1.0,
+      "spearman_abs": 0.9700526307471037
+    },
+    {
+      "task": "sentiment_movie",
+      "seed": 1,
+      "batch_idx": 6,
+      "budget": 31,
+      "fallbacks": 14,
+      "fallback_rate": 0.45161290322580644,
+      "llm_wall_sec": 14.285800097999982,
+      "recall10_comb": 1.0,
+      "recall10_probed": 1.0,
+      "spearman_abs": 0.950742046119075
+    },
+    {
+      "task": "sentiment_movie",
+      "seed": 2,
+      "batch_idx": 2,
+      "budget": 31,
+      "fallbacks": 9,
+      "fallback_rate": 0.2903225806451613,
+      "llm_wall_sec": 13.769866492000006,
+      "recall10_comb": 1.0,
+      "recall10_probed": 1.0,
+      "spearman_abs": 0.9667873117225901
+    }
+  ]
+}

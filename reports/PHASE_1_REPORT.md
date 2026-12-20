@@ -5,7 +5,7 @@
 **Config:** `configs/phase_1.yaml` (`5` seeds, budgets `10% / 20% / 50%`, LOO population GT primary)  
 **Overheads:** Strictly included in both `layer-steps` and `wall-clock` axes (AtP fwd+bwd, IG-AtP 5-step fwd+bwd, Ridge/GBR = AtP + inference).
 
-> **Note on optional LLM baseline (item 8):** The shrunk zero-shot 3B–7B LLM sanity-check slice (Colab T4) is **not yet run**; all 7 main non-RL baselines + exhaustive upper bound are complete below.
+> **Optional LLM baseline (item 8 — completed on Colab T4):** `Qwen/Qwen2.5-3B-Instruct` zero-shot (`fp16`) ran on `pythia-160m` × 3 unseen validation tasks (`antonym_adj`, `bracket_parens`, `sentiment_movie`) × 3 seeds (`denoise`, `B = 20%`). Mean `R@10 (comb) = 0.933`, `R@10 (probed) = 1.000`, **`fallback_rate = 25.1%` (`70/279` steps)**, and mean LLM wall-clock **`13.7s / episode`** (~4× slower than an entire exhaustive patching sweep on T4). Full log: `reports/phase_1/llm_slice.json`. Note that the prompt pre-filtered candidates to the top-20 unprobed by `|atp_mean|`, so this is a sanity-check comparison rather than a standalone baseline.
 
 ---
 
